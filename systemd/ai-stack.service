@@ -11,6 +11,12 @@ WorkingDirectory=%h/ai-stack
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 TimeoutStartSec=0
+# network-online.target is a system unit and is a no-op for this user unit. Wait
+# for an IPv4 default route instead: pasta builds the shared rootless netns by
+# copying the host's interface/routes ONCE at creation; if it runs before DHCP it
+# clones virbr0 (no default route) and every container loses egress/DNS until
+# the whole stack is taken down and back up.
+ExecStartPre=/bin/sh -c 'for i in $(seq 120); do ip -4 route show default | grep -q . && exit 0; sleep 1; done; echo "no IPv4 default route after 120s" >&2; exit 1'
 ExecStart=/usr/bin/podman-compose -f %h/ai-stack/compose.yaml up -d
 ExecStop=/usr/bin/podman-compose -f %h/ai-stack/compose.yaml down
 
