@@ -11,6 +11,9 @@ WorkingDirectory=%h/ai-stack
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 TimeoutStartSec=0
+# `compose down` can outlast the default 90s (ComfyUI stops slowly); if systemd
+# kills it mid-teardown, half-removed containers wedge the following `up`.
+TimeoutStopSec=300
 # network-online.target is a system unit and is a no-op for this user unit. Wait
 # for an IPv4 default route instead: pasta builds the shared rootless netns by
 # copying the host's interface/routes ONCE at creation; if it runs before DHCP it
