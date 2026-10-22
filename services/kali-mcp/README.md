@@ -170,7 +170,10 @@ ai-stack.service       # podman-compose up -d (Open WebUI, llama-swap, ComfyUI,
 ```
 
 - `~/.config/systemd/user/kali-sandbox.service` — runs `scripts/run-sandbox.sh`
-  (egress config via `~/.config/kali-sandbox.env`).
+  (egress config via `~/.config/kali-sandbox.env`). At boot the script waits
+  up to `WAIT_TIMEOUT` (default 180s) for the default route / NIC IPv4 to
+  appear (DHCP race on cold start) instead of failing immediately; the unit's
+  `TimeoutStartSec=300` covers that wait.
 - `~/.config/systemd/user/ai-stack.service` — `podman-compose -f ~/ai-stack.yml up -d`,
   ordered `After=kali-sandbox.service`.
 

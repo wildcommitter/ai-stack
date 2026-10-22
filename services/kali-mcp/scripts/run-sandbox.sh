@@ -26,6 +26,9 @@ NET_MODE="${NET_MODE:-iface}"
 TUNNEL_IFACE="${TUNNEL_IFACE:-}"
 VPN_CONFIG="${VPN_CONFIG:-}"
 WORKDIR_HOST="${WORKDIR_HOST:-$PWD/work}"
+# Boot race: at cold start the default route / NIC IPv4 may not exist yet
+# (DHCP still running). How long to wait for it before giving up.
+WAIT_TIMEOUT="${WAIT_TIMEOUT:-180}"
 
 mkdir -p "$WORKDIR_HOST"
 
@@ -46,6 +49,42 @@ COMMON_ARGS=(
   -v "$WORKDIR_HOST:/work:Z"
 )
 
+wait_for_ipv4() {
+  # $1 = interface. Echo its IPv4 address, waiting up to WAIT_TIMEOUT seconds
+  # (at boot the interface may exist before DHCP has assigned an address).
+  local dev="$1" deadline ipaddr
+  deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
+  while true; do
+    ipaddr="$(ip -4 -o addr show dev "$dev" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1)"
+    if [[ -n "$ipaddr" ]]; then
+      echo "$ipaddr"
+      return 0
+    fi
+    if (( $(date +%s) >= deadline )); then
+      return 1
+    fi
+    sleep 2
+  done
+}
+
+detect_default_iface() {
+  # Echo the default-route interface, waiting up to WAIT_TIMEOUT seconds for a
+  # default route to appear (at boot DHCP may not have finished yet).
+  local deadline iface
+  deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
+  while true; do
+    iface="$(ip -4 route show default | awk '{print $5; exit}')"
+    if [[ -n "$iface" ]]; then
+      echo "$iface"
+      return 0
+    fi
+    if (( $(date +%s) >= deadline )); then
+      return 1
+    fi
+    sleep 2
+  done
+}
+
 resolve_outbound() {
   local target="$1"
   # If it's already an IP, use it directly; otherwise resolve interface -> IP.
@@ -54,9 +93,8 @@ resolve_outbound() {
     return
   fi
   local ip
-  ip="$(ip -4 -o addr show dev "$target" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1)"
-  if [[ -z "$ip" ]]; then
-    echo "ERROR: could not find an IPv4 address on interface '$target'." >&2
+  if ! ip="$(wait_for_ipv4 "$target")"; then
+    echo "ERROR: no IPv4 address on interface '$target' after ${WAIT_TIMEOUT}s." >&2
     echo "       Available interfaces:" >&2
     ip -o -4 addr show | awk '{print "         " $2 " " $4}' >&2
     exit 1
@@ -68,9 +106,11 @@ case "$NET_MODE" in
   iface)
     if [[ -z "$TUNNEL_IFACE" ]]; then
       # Auto-detect the host's default-route interface so a bare run just works.
-      TUNNEL_IFACE="$(ip -4 route show default | awk '{print $5; exit}')"
-      if [[ -z "$TUNNEL_IFACE" ]]; then
-        echo "ERROR: NET_MODE=iface and no default route found; set TUNNEL_IFACE explicitly." >&2
+      # Wait for the route: at boot DHCP may not have completed yet (a cold
+      # start used to fail the whole service here).
+      echo ">> TUNNEL_IFACE not set; waiting for a default route (up to ${WAIT_TIMEOUT}s) ..."
+      if ! TUNNEL_IFACE="$(detect_default_iface)"; then
+        echo "ERROR: NET_MODE=iface and no default route found after ${WAIT_TIMEOUT}s; set TUNNEL_IFACE explicitly." >&2
         exit 1
       fi
       echo ">> TUNNEL_IFACE not set; auto-detected default-route interface: $TUNNEL_IFACE"
