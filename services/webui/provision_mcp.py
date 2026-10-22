@@ -172,8 +172,20 @@ def attach_defaults_to_model(token, servers, model_id):
     tool_ids = list(meta.get("toolIds") or [])
     wanted = [f"server:mcp:{s['id']}" for s in servers]
     added = [t for t in wanted if t not in tool_ids]
-    if not added:
-        print(f"Default model '{model_id}' already has all MCP tools as defaults.", flush=True)
+
+    # Force native (API) tool-calling. The default/"legacy" prompt-based mode
+    # parses tool calls out of the model's *text*, which deadlocks reasoning
+    # models (--reasoning-preserve): the thinking block swallows the call, the
+    # parser extracts an empty tool name ("Tool None not found"), re-prompts,
+    # and the model keeps re-thinking -> closed loop that never emits a result.
+    # llama.cpp runs with --jinja, so native tool_calls Just Work.
+    params = model.get("params") or {}
+    fc_needs_fix = params.get("function_calling") != "native"
+    if fc_needs_fix:
+        params["function_calling"] = "native"
+
+    if not added and not fc_needs_fix:
+        print(f"Default model '{model_id}' already has all MCP tools as defaults (native).", flush=True)
         return
     tool_ids.extend(added)
     meta["toolIds"] = tool_ids
@@ -185,13 +197,14 @@ def attach_defaults_to_model(token, servers, model_id):
             "base_model_id": model.get("base_model_id"),
             "name": model["name"],
             "meta": meta,
-            "params": model.get("params") or {},
+            "params": params,
             "access_grants": model.get("access_grants") or [],
             "is_active": model.get("is_active", True),
         },
         token=token,
     )
-    print(f"Attached {added} as defaults on model '{model_id}'.", flush=True)
+    print(f"Attached {added} as defaults on model '{model_id}' "
+          f"(function_calling=native).", flush=True)
 
 
 def main():
