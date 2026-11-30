@@ -31,7 +31,7 @@ SIGNIN_EMAIL = os.environ.get("WEBUI_ADMIN_EMAIL", "admin@localhost")
 SIGNIN_PASSWORD = os.environ.get("WEBUI_ADMIN_PASSWORD", "admin")
 DEFAULT_MODEL = os.environ.get("DEFAULT_MODEL", "").strip()
 
-# The ai-stack MCP servers, reachable by compose service name on the internal
+# The ai-stack MCP servers, reachable by service name (network alias) on the internal
 # network. Override wholesale with the MCP_SERVERS env var (same JSON shape).
 DEFAULT_MCP_SERVERS = [
     {

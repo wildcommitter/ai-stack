@@ -22,7 +22,7 @@ echo ">> Repo: $REPO"
   echo ">> created ~/.config/kali-sandbox.env (set TUNNEL_IFACE for egress pinning)"
 }
 
-# 2. Open WebUI data volume (external in compose.yaml so data survives project renames).
+# 2. Open WebUI data volume (kept outside the project naming so data survives renames).
 podman volume inspect user_openwebui >/dev/null 2>&1 || {
   podman volume create user_openwebui; echo ">> created volume user_openwebui"; }
 
@@ -44,8 +44,8 @@ cat <<EOF
 Done. Next:
   1. Edit .env (GPU GIDs, MODELS_DIR, COMFYUI_* paths) and download models
      (see services/comfyui/download-models.sh; GGUF LLMs into MODELS_DIR).
-  2. Build/pull the local images referenced in compose.yaml (llamacpp-rocm,
-     comfyui-rocm) and the Kali sandbox (services/kali-mcp/scripts/build.sh).
+  2. Build the local images: make build-all  (llamacpp-rocm, comfyui-rocm,
+     mcp-search, kali-mcp, kali-sandbox).
   3. Start:   systemctl --user start ai-stack.service
-     (pulls in kali-sandbox.service first; ai-stack runs podman-compose up -d)
+     (pulls in kali-sandbox.service first; ai-stack runs make up)
 EOF

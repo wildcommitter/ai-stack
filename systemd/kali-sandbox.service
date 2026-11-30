@@ -7,13 +7,12 @@ After=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=%h/ai-stack/services/kali-mcp
+WorkingDirectory=%h/ai-stack
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=NET_MODE=iface
-EnvironmentFile=-%h/.config/kali-sandbox.env
-ExecStart=%h/ai-stack/services/kali-mcp/scripts/run-sandbox.sh
-ExecStop=/usr/bin/podman stop -t 10 kali-sandbox
-ExecStopPost=/usr/bin/podman rm -f kali-sandbox
+# The make target sources ~/.config/kali-sandbox.env itself.
+ExecStart=/usr/bin/make -C %h/ai-stack kali-sandbox
+ExecStop=/usr/bin/make -C %h/ai-stack kali-sandbox-down
 
 [Install]
 WantedBy=default.target

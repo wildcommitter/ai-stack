@@ -46,7 +46,7 @@ is that work, done and reproducible:
 | 🎨 **Image generation & vision** | ComfyUI (Qwen-Image) on ROCm, called from chat |
 | 🌐 **Browser automation** | Playwright MCP (headless Chromium) |
 | 🛡️ **Sandboxed security lab** | Kali toolbox over MCP, network-egress-pinned |
-| ♻️ **Supervised & reproducible** | rootless Podman + systemd, portable `compose.yaml` |
+| ♻️ **Supervised & reproducible** | rootless Podman + systemd, one `Makefile` of plain `podman run`s |
 
 ## Hardware
 
@@ -76,8 +76,8 @@ image tags (`llamacpp-rocm`, `comfyui-rocm`) are built for `gfx1201`.
 ## Quick start
 
 **Prerequisites:** an AMD ROCm GPU (tuned for the R9700 / `gfx1201`), rootless
-Podman + `podman-compose`, and the local images built (`llamacpp-rocm`,
-`comfyui-rocm`, and the Kali sandbox via `services/kali-mcp/scripts/build.sh`).
+Podman + GNU make, and the local images built (`make build-all`: `llamacpp-rocm`,
+`comfyui-rocm`, `mcp-search`, `kali-mcp`, the Kali sandbox).
 
 ```bash
 git clone https://github.com/wildcommitter/ai-stack.git && cd ai-stack
@@ -126,7 +126,7 @@ servers, usable from Open WebUI or any MCP-aware client.
 
 ```
 ai-stack/
-├── compose.yaml          # the whole stack (portable paths via .env)
+├── Makefile              # the whole stack as podman runs (`make help`; paths via .env)
 ├── download-model.sh     # checksum-verified Hugging Face model fetcher
 ├── config/               # llama-swap + searxng config
 ├── services/             # llm, comfyui, mcp-search, kali-mcp (each buildable)

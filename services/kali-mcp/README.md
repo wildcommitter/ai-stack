@@ -132,22 +132,22 @@ text where a tool has no tldr page.
 
 ## Running inside the ai-stack (Open WebUI)
 
-The server is wired into `~/ai-stack.yml` as the `kali-mcp` service using the
+The server is wired into the repo `Makefile` as the `kali-mcp` service using the
 **bridge** topology: it does not hold the tools, it execs into the separately
 launched, egress-sandboxed `kali-sandbox` container via the host's podman socket.
 
 ```
-Open WebUI chat → MCP client → http://kali-mcp:8000/mcp (compose service)
+Open WebUI chat → MCP client → http://kali-mcp:8000/mcp (stack service)
   → /run/podman/podman.sock → podman exec kali-sandbox → tool runs in the sandbox
 ```
 
 Bring it up:
 
 ```bash
-# 1. Start the egress-sandboxed Kali container (NOT part of compose):
-cd ~/cyberops && NET_MODE=iface TUNNEL_IFACE=wg0 ./scripts/run-sandbox.sh
-# 2. Start/refresh the stack service (builds cyberops/mcp -> kali-mcp:latest):
-cd ~ && podman compose -f ai-stack.yml up -d kali-mcp
+# 1. Start the egress-sandboxed Kali container (own netns, not on the stack network):
+cd ~/ai-stack && TUNNEL_IFACE=wg0 make kali-sandbox
+# 2. Start/refresh the bridge (builds services/kali-mcp/mcp -> kali-mcp:latest if missing):
+cd ~/ai-stack && make kali-mcp
 ```
 
 Reachable at `http://kali-mcp:8000/mcp` in-network and `http://localhost:8099/mcp`
@@ -165,16 +165,16 @@ lingering enabled (no login required):
 ```
 kali-sandbox.service   # starts the egress-pinned Kali container first
    ↑ After= / Wants=
-ai-stack.service       # podman-compose up -d (Open WebUI, llama-swap, ComfyUI,
-                       # SearXNG, mcp-search, playwright-mcp, kali-mcp) after it
+ai-stack.service       # make up (Open WebUI, llama-swap, SearXNG, mcp-search,
+                       # playwright-mcp, kali-mcp) after it
 ```
 
-- `~/.config/systemd/user/kali-sandbox.service` — runs `scripts/run-sandbox.sh`
+- `~/.config/systemd/user/kali-sandbox.service` — runs `make kali-sandbox` → `scripts/run-sandbox.sh`
   (egress config via `~/.config/kali-sandbox.env`). At boot the script waits
   up to `WAIT_TIMEOUT` (default 180s) for the default route / NIC IPv4 to
   appear (DHCP race on cold start) instead of failing immediately; the unit's
   `TimeoutStartSec=300` covers that wait.
-- `~/.config/systemd/user/ai-stack.service` — `podman-compose -f ~/ai-stack.yml up -d`,
+- `~/.config/systemd/user/ai-stack.service` — `make -C ~/ai-stack up`,
   ordered `After=kali-sandbox.service`.
 
 Control them:

@@ -1,5 +1,5 @@
 [Unit]
-Description=ai-stack (podman-compose) - Open WebUI, llama-swap, ComfyUI, SearXNG, MCP servers
+Description=ai-stack (make + podman run) - Open WebUI, llama-swap, ComfyUI, SearXNG, MCP servers
 Documentation=file:///%h/ai-stack/README.md
 Wants=network-online.target kali-sandbox.service
 After=network-online.target kali-sandbox.service
@@ -11,8 +11,7 @@ WorkingDirectory=%h/ai-stack
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 TimeoutStartSec=0
-# `compose down` can outlast the default 90s (ComfyUI stops slowly); if systemd
-# kills it mid-teardown, half-removed containers wedge the following `up`.
+# `make down` can outlast the default 90s (ComfyUI stops slowly).
 TimeoutStopSec=300
 # network-online.target is a system unit and is a no-op for this user unit. Wait
 # for an IPv4 default route instead: pasta builds the shared rootless netns by
@@ -20,8 +19,8 @@ TimeoutStopSec=300
 # clones virbr0 (no default route) and every container loses egress/DNS until
 # the whole stack is taken down and back up.
 ExecStartPre=/bin/sh -c 'for i in $(seq 120); do ip -4 route show default | grep -q . && exit 0; sleep 1; done; echo "no IPv4 default route after 120s" >&2; exit 1'
-ExecStart=/usr/bin/podman-compose -f %h/ai-stack/compose.yaml up -d
-ExecStop=/usr/bin/podman-compose -f %h/ai-stack/compose.yaml down
+ExecStart=/usr/bin/make -C %h/ai-stack up
+ExecStop=/usr/bin/make -C %h/ai-stack down
 
 [Install]
 WantedBy=default.target
