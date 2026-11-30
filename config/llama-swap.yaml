@@ -21,6 +21,8 @@ models:
       -fa on
       --jinja
       --reasoning-preserve
+      --reasoning-budget 16384
+      --reasoning-budget-message " ... I have reasoned enough. I will stop thinking now and act: answer, or call the next tool."
       --metrics
       -m /models/RVN-Q6_K-multilingual-mtp.gguf
       -c 131072
