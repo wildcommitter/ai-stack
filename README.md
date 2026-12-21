@@ -32,8 +32,8 @@ Modern **AMD Radeon** cards ship with a lot of VRAM per dollar, and the open
 is that work, done and reproducible:
 
 - ✅ **No CUDA, no vendor lock-in** — every service runs on ROCm.
-- ✅ **More VRAM for your money** — a 32 GB card runs a 27B chat model *and* image
-  generation (see [VRAM handoff](#the-interesting-part-vram-handoff)).
+- ✅ **More VRAM for your money** — a 32 GB card runs a 27–30B chat model (with
+  vision) *and* image generation (see [VRAM handoff](#the-interesting-part-vram-handoff)).
 - ✅ **Private & offline** — nothing leaves your machine; all ports bind to `127.0.0.1`.
 - ✅ **Turnkey** — clone, run `install.sh`, pull models, `systemctl start`.
 
@@ -42,8 +42,9 @@ is that work, done and reproducible:
 | Capability | How |
 |---|---|
 | 💬 **Local LLM chat** (private ChatGPT alternative) | Open WebUI + llama.cpp/llama-swap, OpenAI-compatible API |
+| 👁️ **Vision / image understanding** | a 30B multimodal model in llama.cpp — drop in a screenshot, invoice or diagram and ask |
 | 🔎 **Web search in chat** | SearXNG + an MCP search tool |
-| 🎨 **Image generation & vision** | ComfyUI (Qwen-Image) on ROCm, called from chat |
+| 🎨 **Image generation** | ComfyUI (Qwen-Image) on ROCm, called from chat |
 | 🌐 **Browser automation** | Playwright MCP (headless Chromium) |
 | 🛡️ **Sandboxed security lab** | Kali toolbox over MCP, network-egress-pinned |
 | ♻️ **Supervised & reproducible** | rootless Podman + systemd, one `Makefile` of plain `podman run`s |
@@ -59,7 +60,7 @@ image tags (`llamacpp-rocm`, `comfyui-rocm`) are built for `gfx1201`.
 
 ```
                  ┌───────────────── Open WebUI (chat UI) ─────────────────┐
-  you  ──────►   │  default model: Qwen3.8-27B (local, ROCm)              │
+  you  ──────►   │  models: Qwen3.8-27B · Muse Glimmer 1.5 30B (vision)   │
                  └───┬───────────────┬───────────────┬───────────────┬────┘
                      │ /v1 (chat)    │ MCP           │ MCP           │ MCP
                      ▼               ▼               ▼               ▼
@@ -72,6 +73,32 @@ image tags (`llamacpp-rocm`, `comfyui-rocm`) are built for `gfx1201`.
   comfyui (image gen, ROCm) is invoked by Open WebUI tools; llama-swap frees
   VRAM first so the diffusion pipeline fits. Everything binds to 127.0.0.1.
 ```
+
+## Models
+
+`llama-swap` serves these on demand and unloads them on an idle timeout, so the
+card only ever holds one of the big two. All of them are in
+[`config/llama-swap.yaml`](config/llama-swap.yaml) and in `download-model.sh`'s
+catalog (`download-model.sh list`).
+
+| Model | What it's for | VRAM @ 131K ctx | Decode speed (measured) |
+|---|---|---|---|
+| **Qwen3.8-27B Heretic** (Q6_K) | general chat + coding, embedded MTP drafter | ~29 GB | 30–38 tok/s prose |
+| **Muse Glimmer 1.5 30B Heretic** (Q6_K) | chat, coding, **vision**, DFlash-2 drafter, 1M-token-capable arch | ~32 GB | 40 tok/s prose, 83 tok/s code |
+| **Qwen2.5-Coder 1.5B** (Q8_0) | FIM / inline completion | ~2 GB | very fast |
+
+Measured on an R9700 with `q8_0` KV cache and speculative decoding on — see the
+[benchmarks page](https://wildcommitter.github.io/ai-stack/r9700-llm-benchmarks.html).
+Glimmer is deliberately **outside** the `coding` group: with the vision projector
+and the drafter resident it uses ~32 of 34.2 GB, so it cannot sit next to the 27B
+and llama-swap swaps the two. It also needs the patched chat template shipped
+next to its weights (`--chat-template-file`); see
+[`AGENTS.md`](AGENTS.md#component-specific-gotchas) and
+`services/llm/glimmer-chat-template.sh`.
+
+llama.cpp is **pinned by commit** in `services/llm/Containerfile` (currently
+`38551e8`, the first upstream commit with Glimmer 1.5 vision), so `make build-llm`
+is reproducible.
 
 ## Quick start
 
@@ -92,8 +119,9 @@ catalog; downloads are resumable and checksum-verified.
 
 ## The interesting part: VRAM handoff
 
-A 32 GB card holds a 27B LLM (~28 GB with KV cache) *or* an image pipeline — not
-both. ai-stack treats VRAM as shared: `llama-swap` loads the chat model on demand
+A 32 GB card holds one big LLM (~29 GB for the 27B with its KV cache, ~32 GB for
+the 30B with vision and a drafter) *or* an image pipeline — not both, and not two
+big LLMs at once. ai-stack treats VRAM as shared: `llama-swap` loads models on demand
 and unloads it after an idle timeout, and the image tool unloads the LLM before a
 ComfyUI job and frees it afterward. One GPU, many workloads, no out-of-memory, no
 manual juggling. Details in [`config/llama-swap.yaml`](config/llama-swap.yaml).
@@ -109,6 +137,11 @@ leaves your machine and there are no API keys or usage fees.
 
 **Does it do local image generation (like Stable Diffusion) too?**
 Yes, via ComfyUI on ROCm, callable directly from the chat.
+
+**Can the local model *read* images?**
+Yes. Muse Glimmer 1.5 30B runs with its vision projector in llama.cpp, so you can
+paste a screenshot, photo or scanned invoice into Open WebUI (or send it through
+the OpenAI-compatible API) and ask about it — all on the same AMD card, offline.
 
 **What AMD GPU do I need?**
 Developed on the Radeon AI PRO R9700 (32 GB, RDNA4). Other ROCm cards should work

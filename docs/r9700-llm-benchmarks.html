@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index,follow">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AMD Radeon AI PRO R9700 LLM Benchmarks (27B, ROCm)", "description": "Real measured LLM throughput on the AMD Radeon AI PRO R9700 (32GB, RDNA4/gfx1201) with ROCm: ~33 tokens/sec generation and ~110 tokens/sec prompt eval on a 27B Q6_K model via llama.cpp, with the exact config and a reproducible method.", "url": "https://wildcommitter.github.io/ai-stack/r9700-llm-benchmarks.html", "author": {"@type": "Person", "name": "wildcommitter"}, "publisher": {"@type": "Organization", "name": "ai-stack"}, "mainEntityOfPage": "https://wildcommitter.github.io/ai-stack/r9700-llm-benchmarks.html"}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many tokens per second does a 27B LLM get on the AMD R9700?", "acceptedAnswer": {"@type": "Answer", "text": "About <strong>33 tokens/sec</strong> for generation and ~110 tokens/sec for prompt eval, measured on a 27B Q6_K model with llama.cpp on ROCm (128K context, q8_0 KV cache, MTP speculative decoding)."}}, {"@type": "Question", "name": "Is the Radeon AI PRO R9700 fast enough for local LLM chat?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ~33 tokens/sec on a 27B model is well above human reading speed, so chat feels responsive. Smaller models run much faster."}}, {"@type": "Question", "name": "Does speculative decoding (MTP) help on AMD ROCm?", "acceptedAnswer": {"@type": "Answer", "text": "Yes \u2014 in this run the MTP draft head achieved ~85% acceptance (145 of 170 drafted tokens), which raises effective decode throughput at no quality cost."}}, {"@type": "Question", "name": "What changes LLM throughput on the R9700?", "acceptedAnswer": {"@type": "Answer", "text": "Quantization (Q6_K vs Q5/Q4), context length, KV-cache type (q8_0 vs f16), whether speculative decoding is on, and competing GPU load (e.g. an image model) all affect tokens/sec."}}, {"@type": "Question", "name": "How do I benchmark my own AMD GPU?", "acceptedAnswer": {"@type": "Answer", "text": "Send a non-streaming chat completion to your llama.cpp server and read the <code>timings</code> field it returns \u2014 <code>predicted_per_second</code> is decode tok/s, <code>prompt_per_second</code> is prefill. The exact command is above."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many tokens per second does a 27B LLM get on the AMD R9700?", "acceptedAnswer": {"@type": "Answer", "text": "About <strong>33 tokens/sec</strong> for generation and ~110 tokens/sec for prompt eval, measured on a 27B Q6_K model with llama.cpp on ROCm (128K context, q8_0 KV cache, MTP speculative decoding)."}}, {"@type": "Question", "name": "Is the Radeon AI PRO R9700 fast enough for local LLM chat?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ~33 tokens/sec on a 27B model is well above human reading speed, so chat feels responsive. Smaller models run much faster."}}, {"@type": "Question", "name": "Does speculative decoding (MTP) help on AMD ROCm?", "acceptedAnswer": {"@type": "Answer", "text": "Yes \u2014 in this run the MTP draft head achieved ~85% acceptance (145 of 170 drafted tokens), which raises effective decode throughput at no quality cost."}}, {"@type": "Question", "name": "Can a 30B model with vision fit on a 32GB AMD GPU?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Muse Glimmer 1.5 30B at Q6_K with an 8-bit vision projector and a DFlash-2 draft model uses about 32 GB at a 128K context with a q8_0 KV cache, and measured 41 tokens/sec on prose and 83 tokens/sec on code on the Radeon AI PRO R9700."}}, {"@type": "Question", "name": "What changes LLM throughput on the R9700?", "acceptedAnswer": {"@type": "Answer", "text": "Quantization (Q6_K vs Q5/Q4), context length, KV-cache type (q8_0 vs f16), whether speculative decoding is on, and competing GPU load (e.g. an image model) all affect tokens/sec."}}, {"@type": "Question", "name": "How do I benchmark my own AMD GPU?", "acceptedAnswer": {"@type": "Answer", "text": "Send a non-streaming chat completion to your llama.cpp server and read the <code>timings</code> field it returns \u2014 <code>predicted_per_second</code> is decode tok/s, <code>prompt_per_second</code> is prefill. The exact command is above."}}]}</script>
 </head>
 <body>
 <header class="site"><div class="wrap">
@@ -24,7 +24,7 @@
 </div></header>
 <div class="wrap"><article>
 <h1>AMD Radeon AI PRO R9700 LLM Benchmarks (27B, ROCm)</h1>
-<p class="lede">Measured on the actual hardware, not estimated. A 27B model at Q6_K generates about 33 tokens/sec on the R9700 — comfortably faster than you can read.</p>
+<p class="lede">Measured on the actual hardware, not estimated. A 27B model at Q6_K generates about 33 tokens/sec on the R9700 — and a 30B model <em>with vision</em> hits ~41 tok/s on prose and ~83 tok/s on code. Comfortably faster than you can read.</p>
 <h2>Results</h2>
 <p>Single representative run, steady-state (model already loaded), via llama.cpp's own <code>timings</code>:</p>
 <table>
@@ -34,6 +34,23 @@
 <tr><td>MTP speculative-decode acceptance</td><td><strong>145 / 170 drafts (~85%)</strong></td></tr>
 <tr><td>Output length</td><td>300 tokens</td></tr>
 </table>
+<h2>Update — December 2026: a 30B vision model, and a newer llama.cpp</h2>
+<p>Re-measured on 2026-12-21 with llama.cpp pinned at upstream <code>38551e8</code>, same card, same
+method, same prompt (300 output tokens, model already loaded, <code>q8_0</code> KV cache, 131072 ctx):</p>
+<table>
+<tr><th>Model</th><th>Decode, prose</th><th>Decode, code</th><th>Speculative decoding</th></tr>
+<tr><td>Qwen3.8-27B Heretic (Q6_K, ~21 GB)</td><td><strong>38.2 tok/s</strong></td><td>—</td><td>embedded MTP, 143 / 176 drafts (~81%)</td></tr>
+<tr><td>Muse Glimmer 1.5 30B Heretic (Q6_K, ~23 GB, <strong>vision loaded</strong>)</td><td><strong>41.1 tok/s</strong></td><td><strong>82.9 tok/s</strong></td><td>DFlash-2 drafter, ~11% of drafts accepted on prose, ~31% on code</td></tr>
+</table>
+<p>Two things worth noting. First, a 30B <em>multimodal</em> model — weights, an 8-bit vision
+projector and a draft model all resident — fits in <strong>~32 GB of the 34.2 GB</strong> usable on this
+card at a 128K context, and still decodes faster than the 27B. Second, speculative decoding is
+where the output shape shows: on repetitive, structured text (code) the DFlash-2 drafter is
+accepted three times as often and decode roughly doubles, to ~83 tok/s. Prefill on the same runs
+measured ~106 tok/s (27B) and ~259 tok/s (30B, on a longer prompt).</p>
+<div class="note"><strong>Same caveats:</strong> single runs, not an averaged suite, and the two
+models are never resident together — <code>llama-swap</code> swaps them, which costs a cold load of
+a few seconds to a minute.</div>
 <h2>What was tested</h2>
 <table>
 <tr><td>GPU</td><td>AMD Radeon AI PRO R9700, 32 GB, RDNA4 (<code>gfx1201</code>)</td></tr>
@@ -52,6 +69,7 @@
 <details><summary>How many tokens per second does a 27B LLM get on the AMD R9700?</summary><p>About <strong>33 tokens/sec</strong> for generation and ~110 tokens/sec for prompt eval, measured on a 27B Q6_K model with llama.cpp on ROCm (128K context, q8_0 KV cache, MTP speculative decoding).</p></details>
 <details><summary>Is the Radeon AI PRO R9700 fast enough for local LLM chat?</summary><p>Yes. ~33 tokens/sec on a 27B model is well above human reading speed, so chat feels responsive. Smaller models run much faster.</p></details>
 <details><summary>Does speculative decoding (MTP) help on AMD ROCm?</summary><p>Yes — in this run the MTP draft head achieved ~85% acceptance (145 of 170 drafted tokens), which raises effective decode throughput at no quality cost.</p></details>
+<details><summary>Can a 30B model with vision fit on a 32GB AMD GPU?</summary><p>Yes. Muse Glimmer 1.5 30B at Q6_K with an 8-bit vision projector and a DFlash-2 draft model uses about <strong>32 GB</strong> at a 128K context with a <code>q8_0</code> KV cache, and measured <strong>41 tok/s</strong> on prose and <strong>83 tok/s</strong> on code.</p></details>
 <details><summary>What changes LLM throughput on the R9700?</summary><p>Quantization (Q6_K vs Q5/Q4), context length, KV-cache type (q8_0 vs f16), whether speculative decoding is on, and competing GPU load (e.g. an image model) all affect tokens/sec.</p></details>
 <details><summary>How do I benchmark my own AMD GPU?</summary><p>Send a non-streaming chat completion to your llama.cpp server and read the <code>timings</code> field it returns — <code>predicted_per_second</code> is decode tok/s, <code>prompt_per_second</code> is prefill. The exact command is above.</p></details>
 <p style="margin-top:22px"><a class="cta" href="https://github.com/wildcommitter/ai-stack">Get the full stack on GitHub →</a></p>

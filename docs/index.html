@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local AI Stack on AMD ROCm — Run LLMs Without NVIDIA or CUDA | ai-stack</title>
 <meta name="description" content="A complete self-hosted AI stack that runs LLM chat, image generation, web search and agent tools entirely on an AMD Radeon GPU with ROCm. No NVIDIA, no CUDA, no cloud. Open WebUI + llama.cpp + ComfyUI + MCP.">
-<meta name="keywords" content="run LLM on AMD, AMD ROCm local AI, local LLM AMD GPU, CUDA alternative, no NVIDIA AI, self-hosted AI, private ChatGPT alternative, local Stable Diffusion AMD, ComfyUI ROCm, llama.cpp ROCm, Radeon AI PRO R9700, RDNA4, gfx1201, Open WebUI AMD, self hosted AI stack">
+<meta name="keywords" content="run LLM on AMD, AMD ROCm local AI, local LLM AMD GPU, CUDA alternative, no NVIDIA AI, self-hosted AI, private ChatGPT alternative, local Stable Diffusion AMD, ComfyUI ROCm, llama.cpp ROCm, Radeon AI PRO R9700, RDNA4, gfx1201, Open WebUI AMD, self hosted AI stack, local vision model AMD, multimodal LLM ROCm">
 <link rel="canonical" href="https://wildcommitter.github.io/ai-stack/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Local AI Stack on AMD ROCm — Run LLMs Without NVIDIA or CUDA">
@@ -64,6 +64,7 @@
     {"@type":"Question","name":"Can I run a local LLM on an AMD GPU without NVIDIA or CUDA?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every component in ai-stack runs on AMD ROCm — llama.cpp for the LLM and ComfyUI for image generation — so no NVIDIA card or CUDA is needed."}},
     {"@type":"Question","name":"Is this a self-hosted, private ChatGPT alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes. Open WebUI provides a familiar chat interface over a local model. Nothing leaves your machine and there are no API keys or usage fees."}},
     {"@type":"Question","name":"Does it do local image generation like Stable Diffusion?","acceptedAnswer":{"@type":"Answer","text":"Yes, via ComfyUI running on ROCm, callable directly from the chat interface."}},
+    {"@type":"Question","name":"Can the local model read images?","acceptedAnswer":{"@type":"Answer","text":"Yes. Muse Glimmer 1.5 30B runs with its vision projector in llama.cpp on ROCm, so you can paste a screenshot, photo or scanned document into chat and ask about it locally, with no cloud vision API."}},
     {"@type":"Question","name":"Which AMD GPU do I need?","acceptedAnswer":{"@type":"Answer","text":"It is developed on the AMD Radeon AI PRO R9700 (32 GB, RDNA4, gfx1201). Other ROCm-supported Radeon cards work with minor image-target and configuration tweaks; more VRAM lets you run larger models."}},
     {"@type":"Question","name":"How do the LLM and image model share limited VRAM?","acceptedAnswer":{"@type":"Answer","text":"They do not run at the same time. llama-swap loads the chat model on demand and unloads it on idle, and the image tool frees the LLM's VRAM before running a ComfyUI job, so a single 32 GB card handles both."}}
   ]
@@ -99,7 +100,7 @@
     the images, flags and VRAM management so it works out of the box.</p>
     <ul class="feat">
       <li>✅ <strong>No CUDA, no lock-in</strong> — everything runs on ROCm.</li>
-      <li>✅ <strong>More VRAM per dollar</strong> — a 32 GB card runs a 27B chat model <em>and</em> image generation.</li>
+      <li>✅ <strong>More VRAM per dollar</strong> — a 32 GB card runs a 27–30B chat model (with vision) <em>and</em> image generation.</li>
       <li>✅ <strong>Private &amp; offline</strong> — nothing leaves your machine.</li>
       <li>✅ <strong>Turnkey</strong> — clone, install, pull models, start.</li>
     </ul>
@@ -109,7 +110,8 @@
     <h2>What you get</h2>
     <ul class="feat">
       <li>💬 <strong>Local LLM chat</strong> — a private ChatGPT alternative via Open WebUI + llama.cpp.</li>
-      <li>🎨 <strong>Image generation &amp; vision</strong> — ComfyUI on ROCm, from chat.</li>
+      <li>👁️ <strong>Vision</strong> — a 30B multimodal model reads your screenshots, invoices and diagrams, offline.</li>
+      <li>🎨 <strong>Image generation</strong> — ComfyUI on ROCm, from chat.</li>
       <li>🔎 <strong>Web search in chat</strong> — SearXNG via an MCP tool.</li>
       <li>🌐 <strong>Browser automation</strong> — headless Playwright over MCP.</li>
       <li>🛡️ <strong>Sandboxed security lab</strong> — network-egress-pinned toolbox over MCP.</li>
@@ -148,6 +150,8 @@ systemctl --user start ai-stack.service
       <p>Yes. Open WebUI gives a familiar chat UI over a local model; nothing leaves your machine and there are no API keys or fees.</p></details>
     <details><summary>Does it do local image generation like Stable Diffusion?</summary>
       <p>Yes, via ComfyUI on ROCm, callable directly from the chat.</p></details>
+    <details><summary>Can the local model read images?</summary>
+      <p>Yes. Muse Glimmer 1.5 30B runs with its vision projector in llama.cpp, so you can paste a screenshot, photo or scanned document into chat and ask about it — on the same AMD card, with no cloud API.</p></details>
     <details><summary>Which AMD GPU do I need?</summary>
       <p>Developed on the AMD Radeon AI PRO R9700 (32 GB, RDNA4, gfx1201). Other ROCm Radeon cards work with minor tweaks; more VRAM runs larger models.</p></details>
     <details><summary>How do the LLM and image model share limited VRAM?</summary>
