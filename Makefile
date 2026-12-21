@@ -35,7 +35,7 @@ ctr        = $(PROJECT)_$(1)_1
 # Open WebUI's default model; must be a llama-swap model id.
 DEFAULT_MODEL := qwen3.8-27b-heretic
 
-IMG_LLM        := localhost/llamacpp-rocm:gfx1201-v263
+IMG_LLM        := localhost/llamacpp-rocm:gfx1201-v263-38551e8
 IMG_COMFYUI    := localhost/comfyui-rocm:gfx1201
 IMG_SEARXNG    := docker.io/searxng/searxng:latest
 IMG_WEBUI      := ghcr.io/open-webui/open-webui:main

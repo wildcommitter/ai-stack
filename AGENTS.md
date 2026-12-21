@@ -77,6 +77,22 @@ systemctl --user restart kali-sandbox.service    # recycle just the Kali sandbox
   them**, or the first inference after every recreate/rebuild/reboot stalls
   for minutes while it recompiles. With the cache warm, a 27B cold load is ~3 s.
   A truly fresh cache (new GPU/driver) pays the warmup once, then it's permanent.
+- **Muse Glimmer 1.5 needs a patched chat template.** `--chat-template-file
+  <models>/muse-glimmer-1.5-30b-heretic/chat_template.jinja` is not optional:
+  llama.cpp's jinja parser rejects `is sameas false` (server exits at load) and
+  has no `| unique` builtin (every tool call 500s). Regenerate that file after
+  re-downloading the weights with
+  `services/llm/glimmer-chat-template.sh <path to the .gguf>`.
+- **Glimmer VRAM is at the limit:** ~32.0 GB of the 34.2 GB card at `-c 131072`
+  with q8_0/q8_0 KV, the ViT-G/14 projector and the DFlash-2 drafter. Don't add
+  anything else to that entry, and don't raise the context. It does not fit
+  beside the 27B, so it is deliberately **out** of the `coding` group and
+  llama-swap swaps the two.
+- **llama.cpp is pinned** in `services/llm/Containerfile` (38551e8, 2026-12-21:
+  the first commit with Glimmer 1.5 vision, PR 35153). It is a plain `git
+  fetch <sha>`, so `build-llm` is reproducible; bump the sha deliberately.
+  Speculative decoding improved a lot between the old August build and this
+  one: the 27B went ~27 -> ~51 tok/s on unchanged flags.
 - **kali-mcp is a bridge**, not a toolbox: it execs into the separate
   `kali-sandbox` container via the mounted podman socket. `kali-sandbox` is
   **not** on the stack network: it has its own egress-pinned netns, started by `kali-sandbox.service` (`make kali-sandbox`). If tools report

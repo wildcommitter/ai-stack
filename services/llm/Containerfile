@@ -11,16 +11,17 @@ RUN wget -qO /tmp/ls.tgz "https://github.com/mostlygeek/llama-swap/releases/down
  && chmod +x /go/bin/llama-swap
 
 # --- llama.cpp built natively for RDNA4 / gfx1201 ---
+# Pinned to 38551e8 (2026-12-21): adds Muse Glimmer 1.5 vision/video (PR 35153).
 FROM docker.io/rocm/dev-ubuntu-24.04:7.2.1-complete
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git cmake build-essential libcurl4-openssl-dev ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-RUN git clone --depth 1 https://github.com/ggml-org/llama.cpp /opt/llama.cpp
+RUN git init -q /opt/llama.cpp && cd /opt/llama.cpp && git remote add origin https://github.com/ggml-org/llama.cpp && git fetch -q --depth 1 origin 38551e82b479a0275da98c5593b78124f5cd8593 && git checkout -q FETCH_HEAD
 WORKDIR /opt/llama.cpp
 RUN HIPCXX="$(hipconfig -l)/clang" HIP_PATH="$(hipconfig -R)" \
     cmake -S . -B build \
       -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201 -DCMAKE_BUILD_TYPE=Release \
- && cmake --build build --config Release -j"$(nproc)" --target llama-server
+ && cmake --build build --config Release -j20 --target llama-server
 COPY --from=lsbuild /go/bin/llama-swap /usr/local/bin/llama-swap
 ENV PATH=/opt/llama.cpp/build/bin:$PATH
 EXPOSE 8080

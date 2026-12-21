@@ -36,6 +36,40 @@ models:
     ttl: 600          # 10 min idle -> unload from GPU so ComfyUI (direct web UI) can use VRAM
     unloadTimeout: 30
 
+  # Not in the "coding" group below: it does not fit next to the Qwen 27B, so
+  # llama-swap swaps the two. ~32.0 GB of the 34.2 GB card with vision + the
+  # DFlash-2 drafter at 131k: do not add anything else to this entry.
+  # chat_template.jinja is the GGUF's own template with two rewrites (`sameas
+  # false` -> `sameas(false)`, and `| unique` -> a seen-list) that llama.cpp's
+  # jinja parser cannot handle; renders verified identical to the original.
+  "muse-glimmer-1.5-30b-heretic":
+    name: "Muse Glimmer 1.5 30B Heretic (Q6_K, vision, DFlash)"
+    cmd: |
+      /opt/llama.cpp/build/bin/llama-server
+      --host 127.0.0.1 --port 8076
+      -ngl 99
+      -fa on
+      --jinja
+      --chat-template-file /models/muse-glimmer-1.5-30b-heretic/chat_template.jinja
+      --reasoning-preserve
+      --reasoning-budget 16384
+      --reasoning-budget-message " ... I have reasoned enough. I will stop thinking now and act: answer, or call the next tool."
+      --metrics
+      -m /models/muse-glimmer-1.5-30b-heretic/Muse-Glimmer-1.5-30B-Heretic-Q6_K.gguf
+      --mmproj /models/muse-glimmer-1.5-30b-heretic/mmproj-Q8_0.gguf
+      --image-max-tokens 4096
+      --model-draft /models/muse-glimmer-1.5-30b-heretic/dflash-Q8_0.gguf
+      --spec-type draft-dflash --spec-draft-n-max 15
+      -ngld 999
+      --temp 1.0 --top-p 0.95 --top-k 64
+      -c 131072
+      --cache-type-k q8_0 --cache-type-v q8_0
+      --parallel 1
+    proxy: "http://127.0.0.1:8076"
+    checkEndpoint: "/health"
+    ttl: 600
+    unloadTimeout: 30
+
   # Code completion (FIM) for llama.vscode in VSCodium. Small enough (~2 GB
   # VRAM incl. KV) to stay loaded next to the 27B; see routing.groups below.
   # llama.vscode sends no "model" field, so it calls

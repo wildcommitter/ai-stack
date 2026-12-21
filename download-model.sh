@@ -39,6 +39,9 @@ llm-heretic|0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF|RVN-Q6_K-m
 llm-heretic-vision|0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF|RVN-Q5_K_M-multilingual-vision.gguf|llm|RVN-Q5_K_M-multilingual-vision.gguf|Qwen3.8-27B Heretic Q5_K_M (vision)
 llm-uncensored|orcarouter/Qwen3.8-27B-Uncensored-GGUF|Qwen3.8-27B-Uncensored-Q6_K.gguf|llm|qwen3.8-27b/Qwen3.8-27B-Uncensored-Q6_K.gguf|Qwen3.8-27B Uncensored Q6_K
 llm-coder-fim|Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF|qwen2.5-coder-1.5b-instruct-q8_0.gguf|llm|qwen2.5-coder-1.5b/qwen2.5-coder-1.5b-q8_0.gguf|Qwen2.5-Coder 1.5B Q8_0 (FIM)
+llm-glimmer|synthetic0x/Muse-Glimmer-1.5-30B-Heretic-GGUF|Muse-Glimmer-1.5-30B-Heretic-Q6_K.gguf|llm|muse-glimmer-1.5-30b-heretic/Muse-Glimmer-1.5-30B-Heretic-Q6_K.gguf|Muse Glimmer 1.5 30B Heretic Q6_K (chat model)
+llm-glimmer-mmproj|ggml-org/Muse-Glimmer-1.5-30B-GGUF|mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf|llm|muse-glimmer-1.5-30b-heretic/mmproj-Q8_0.gguf|Muse Glimmer 1.5 vision projector Q8_0
+llm-glimmer-dflash|ggml-org/Muse-Glimmer-1.5-30B-GGUF|dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf|llm|muse-glimmer-1.5-30b-heretic/dflash-Q8_0.gguf|Muse Glimmer 1.5 DFlash-2 drafter Q8_0
 comfy-dit|Comfy-Org/Qwen-Image-2.1|diffusion_models/qwen_image_2.1_int8_convrot.safetensors|comfy|diffusion_models/qwen_image_2.1_int8_convrot.safetensors|ComfyUI Qwen-Image-2.1 DiT (int8)
 comfy-te-vl|Comfy-Org/Qwen-Image-2.1|text_encoders/qwen3vl_8b_int8_convrot.safetensors|comfy|text_encoders/qwen3vl_8b_int8_convrot.safetensors|ComfyUI text encoder qwen3vl-8b (int8)
 comfy-te-t2i|Comfy-Org/Qwen-Image-2.1|text_encoders/qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors|comfy|text_encoders/qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors|ComfyUI text encoder 9b (t2i, int8)
